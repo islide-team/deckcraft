@@ -83,6 +83,8 @@ pub struct RenderOpts<'a> {
     pub scale: f64,
     /// Editor view: placeholder prompts and dashed placeholder outlines.
     pub edit: bool,
+    /// Translate only built-in empty-placeholder hints. Never applied to document text.
+    pub prompt_label: fn(&str) -> &str,
     /// Draw shapes marked hidden (Selection pane) — the editor hides them like the show does.
     pub show_hidden: bool,
     /// Per-shape animation state.
@@ -118,6 +120,7 @@ impl Default for RenderOpts<'_> {
         RenderOpts {
             scale: 1.0,
             edit: false,
+            prompt_label: |label| label,
             show_hidden: false,
             state: None,
             skip: &[],

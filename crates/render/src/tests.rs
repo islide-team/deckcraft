@@ -573,6 +573,12 @@ fn placeholder_prompts_only_in_edit_view() {
     let ink = |i: &Image| i.pixels.as_chunks::<4>().0.iter().filter(|px| px[0] < 200).count();
     assert!(ink(&edit) > 100);
     assert_eq!(ink(&show), 0);
+    // A locale changes only the editor hint, never the slide or its export.
+    let mut localized = RenderOpts { scale: 0.5, edit: true, prompt_label: |_| "A", ..Default::default() };
+    let short = render_slide(&p, 0, &localized);
+    assert!(ink(&short) > 0 && ink(&short) < ink(&edit));
+    localized.edit = false;
+    assert_eq!(render_slide(&p, 0, &localized).pixels, show.pixels);
 }
 
 #[test]

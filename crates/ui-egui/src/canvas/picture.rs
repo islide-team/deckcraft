@@ -131,7 +131,16 @@ pub(crate) fn show(app: &mut SlideApp, ui: &mut egui::Ui, space: &CanvasSpace) {
     let revision_of = |region| {
         Revision::of(&(
             (uid, page, dimensions, source.slide.as_ref().map(|s| Arc::as_ptr(s) as usize), source.master.as_ref().map(|m| Arc::as_ptr(m) as usize)),
-            (size, scale.to_bits(), region, editing_text, crate::media::gif_key(&gifs), anim_key(anim), app.ui.grayscale),
+            (
+                size,
+                scale.to_bits(),
+                region,
+                editing_text,
+                crate::media::gif_key(&gifs),
+                anim_key(anim),
+                app.ui.grayscale,
+                crate::i18n::current().code(),
+            ),
         ))
     };
     let store = TextureStore::in_context(ui.ctx(), "slide-canvas", TextureStoreOptions::pages().filter(crate::textures::editor_texture_options()));
@@ -146,6 +155,7 @@ pub(crate) fn show(app: &mut SlideApp, ui: &mut egui::Ui, space: &CanvasSpace) {
                 let opts = RenderOpts {
                     scale,
                     edit: true,
+                    prompt_label: crate::i18n::t,
                     gif_times: &times,
                     threads: threads(),
                     offset: region.offset(),
@@ -215,7 +225,7 @@ pub(crate) fn show(app: &mut SlideApp, ui: &mut egui::Ui, space: &CanvasSpace) {
         vec![]
     };
     RasterDisplay::painted(
-        "Slide picture",
+        tl!("Slide picture"),
         PixelSize::new(page_size.width.ceil().max(1.0) as u32, page_size.height.ceil().max(1.0) as u32),
         AppPaint::new(|cx, view| {
             cx.with_draw(|draw| draw.texture_quad(picture_quad(view, area, ppp), texture.id, texture.uv()));
