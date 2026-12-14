@@ -17,8 +17,7 @@ fn about_info() -> AboutInfo {
         build_version(),
     )
     .mark(AboutImage::svg(crate::flavor::app_name(), include_bytes!("../../../../assets/app-icon/deckcraft-mark.svg")))
-    .community(AboutLink::new(tl!("Join our community on Discord"), links::DISCORD))
-    .links([AboutLink::new("getartcraft.com/apps/deckcraft", links::APP_PAGE), AboutLink::new(tl!("Source on GitHub"), links::GITHUB)])
+    .links([AboutLink::new("getartcraft.com/apps/deckcraft", links::APP_PAGE)])
     .built_with(tl!("MIT OR Apache-2.0 · © 2026 ArtCraft Team and the DeckCraft contributors"))
 }
 

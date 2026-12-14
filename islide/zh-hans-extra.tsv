@@ -1,0 +1,73 @@
+# Local supplement to the Simplified Chinese app catalog. Original translations for this build.
+	1 slide per page	每页 1 张幻灯片
+	A browser with WebGPU or WebGL2 is required.	请使用支持 WebGPU 或 WebGL2 的浏览器。
+	Add a tag	添加标记
+	Advanced Animation	高级动画
+	Before you share it, check the presentation for things people with disabilities might find hard to read.	在共享演示文稿之前，检查其中是否存在残障人士难以阅读的内容。
+	Categories	类别
+	Choose pictures to add to the album	选择要添加到相册的图片
+	Could not load the Chinese font. Check the fonts directory and reload the page.	无法加载中文字体。请检查 fonts 目录，然后刷新页面。
+	Credits	开源致谢
+	The people and models who built DeckCraft.	查看上游项目与贡献者致谢信息。
+	Create Graphic	创建图形
+	Customize	自定义
+	DeckCraft failed to start:	DeckCraft 启动失败：
+	Decorative Text Styles	装饰文字样式
+	Draw Borders	绘制边框
+	Edit Master	编辑母版
+	English (Australia)	英语（澳大利亚）
+	English (Canada)	英语（加拿大）
+	File type	文件类型
+	Illustrations	插图
+	Insert Shapes	插入形状
+	Master Layout	母版版式
+	Master Views	母版视图
+	Media Options	媒体选项
+	More	更多
+	Page Layout	页面布局
+	Presentation{number}	演示文稿{number}
+	Presentation	演示文稿
+	Print preview	打印预览
+	Ribbon	功能区
+	Downloaded {name}	已下载 {name}
+	Comments	批注
+	Layout	版式
+record	Cameo	摄像头画面
+	Slide picture	幻灯片图片
+	Section Zoom	节缩放定位
+	Slide Zoom	幻灯片缩放定位
+	Summary Zoom	摘要缩放定位
+	Zoom kind	缩放定位类型
+	Seconds	秒
+	Slides Per Page	每页幻灯片数
+	Slides Per Page: {n}	每页幻灯片数：{n}
+	Start: {start}s, End: {end}s	开始：{start} 秒，结束：{end} 秒
+	Tags	标记
+sound	Chime	钟声
+sound	Click	单击声
+sound	Camera	照相机
+sound	Whoosh	呼啸声
+sound	Drum Roll	鼓声
+sound	Laser	激光声
+	Placeholders	占位符
+	Proofing	校对
+	Rehearse	排练
+	Rows & Columns	行和列
+	Set Up	设置
+	Show Options	放映选项
+	Transition to This Slide	切换到此幻灯片
+	中文(中国)	中文（中国）
+animation	Fade	淡化
+animation	Split	劈裂
+animation option	In	向内
+animation option	Out	向外
+ribbon tab	Home	开始
+ribbon tab	Draw	绘图
+transition	Cut	切出
+transition	Fade	淡出
+transition	Split	分割
+transition option	Words	单词
+transition option	Characters	字符
+transition option	Objects	对象
+transition option	In	向内
+transition option	Out	向外

@@ -88,12 +88,53 @@ pub(crate) fn ui_fonts() -> craft::ui::fonts::UiFonts<'static> {
         .egui_face("Hack", &[craft::ui::fonts::FontRef::proportional()])
 }
 
+// islide-zh: browser page loads a verified font once before either window is created,
+// unless upstream craft-fonts already embeds a Simplified Chinese ("Hans") face.
+#[cfg(target_arch = "wasm32")]
+static WEB_HANS: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+
 impl SlideApp {
+    /// Whether upstream `craft-fonts` already embeds a Simplified Chinese (`"Hans"`) face.
+    #[cfg(target_arch = "wasm32")]
+    pub fn has_bundled_hans_font() -> bool {
+        deckcraft_fonts::CRAFT_FONTS.iter().any(|face| face.scripts.contains(&"Hans"))
+    }
+
+    /// Register the browser's same-origin Chinese face with both text renderers.
+    #[cfg(target_arch = "wasm32")]
+    pub fn register_web_font(bytes: Vec<u8>) -> bool {
+        if WEB_HANS.get().is_some() {
+            return true;
+        }
+        if deckcraft_fonts::FontDb::global().add_font(bytes.clone()) == 0 {
+            return false;
+        }
+        WEB_HANS.set(bytes).is_ok()
+    }
+
+    /// Shared font stack for the main canvas and the independent presenter popup.
+    #[cfg(target_arch = "wasm32")]
+    pub fn web_fonts() -> craft::ui::fonts::UiFonts<'static> {
+        let fonts = ui_fonts().ui_language(crate::i18n::system_lang().code()).languages(&crate::i18n::LANGUAGES);
+        let Some(bytes) = WEB_HANS.get() else { return fonts };
+        fonts.craft_faces(&[craft::ui::fonts::EmbeddedFace {
+            family: "LXGW WenKai",
+            style: "Regular",
+            scripts: &["Hani", "Hans"],
+            index: 0,
+            bytes,
+            role: None,
+        }])
+    }
+
     /// Installs one window's runtime, fonts, host services and persisted preferences.
     pub fn new(ctx: &egui::Context, platform: Platform) -> Result<Self, AppError> {
         crate::icons::register();
         let Platform { mut install, host, settings: location, intake, audio_out, control, frame, at_exit } = platform;
         install.jobs = Some(host.jobs_shared().clone());
+        #[cfg(target_arch = "wasm32")]
+        let fonts = Self::web_fonts();
+        #[cfg(not(target_arch = "wasm32"))]
         let fonts = ui_fonts().ui_language(host.language_code());
         embed::install(ctx, install, &fonts)?;
         host.clone().install(ctx);
@@ -467,7 +508,7 @@ impl SlideApp {
         let editor = !show_page && self.backstage.is_none() && self.session.active().is_some();
         AppShell::new(WindowKey::main())
             .title_bar(|_| None, |ui, cx, app| ribbon::title_bar(app, ui, cx))
-            .top(Slot::new("ribbon").label("Ribbon").visible(editor).size(SlotSize::Content), |_| None, |ui, _, app| ribbon::show(app, ui))
+            .top(Slot::new("ribbon").label(tl!("Ribbon")).visible(editor).size(SlotSize::Content), |_| None, |ui, _, app| ribbon::show(app, ui))
             .status(editor, |_| None, |ui, _, app| status::status_bar(app, ui))
             .page(
                 show_page || self.backstage.is_some(),

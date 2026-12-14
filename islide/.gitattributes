@@ -1,0 +1,2 @@
+# Some upstream catalog rows intentionally pad both the key and the translation.
+locales/*/*.tsv text eol=lf whitespace=-blank-at-eol

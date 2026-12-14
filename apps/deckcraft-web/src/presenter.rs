@@ -2,7 +2,6 @@
 
 use craft::i18n::Word;
 use craft::ui::contract::{Politeness, Props as _, Show as _};
-use craft::ui::fonts::{I18nScripts, UiFonts};
 use craft::ui::notices::{Notice, NoticeLayout};
 use craft::ui::primitives::{CachedTexture, Revision, TextureStore, TextureStoreOptions};
 use craft::ui::runtime::env::WindowKey;
@@ -11,6 +10,7 @@ use craft::ui::shell::{AppShell, embed};
 use craft::web_host::link::{LinkLimits, LinkState, WindowLink};
 use craft::web_host::popup::{PopupOpener, PopupPeer};
 use deckcraft_ui_egui::presenter::{Command, Preview, Snapshot, SnapshotDelta, merge};
+use deckcraft_ui_egui::{SlideApp, i18n};
 // PLAN: assumed pub const SHOW_SCOPE: craft::ui::runtime::commands::CommandScope in presenter_view (show-w7)
 use deckcraft_ui_egui::presenter_view::{NextPic, PresenterModel, PreviewPic, SHOW_SCOPE, presenter_body};
 use deckcraft_ui_egui::show::{Blank, GridSource};
@@ -57,12 +57,12 @@ pub struct PopupApp {
 impl PopupApp {
     /// Installs the page runtime and connects to its same-origin audience window.
     pub fn new(ctx: &egui::Context, install: craft::ui::runtime::InstallSpec) -> Result<Self, String> {
-        embed::install(ctx, install, &UiFonts::new(&I18nScripts)).map_err(|error| error.to_string())?;
+        embed::install(ctx, install, &SlideApp::web_fonts()).map_err(|error| error.to_string())?;
         let wake = ctx.clone();
         let peer = PopupPeer::connect("deckcraft", limits(MAX_SNAPSHOT, MAX_COMMAND), move || wake.request_repaint())
             .ok_or_else(|| "The audience window is unavailable".to_owned())?;
         if let Some(document) = web_sys::window().and_then(|window| window.document()) {
-            document.set_title("Presenter View — DeckCraft");
+            document.set_title(&format!("{} — DeckCraft", i18n::t("Presenter View")));
         }
         Ok(Self {
             peer,

@@ -13,7 +13,7 @@ use craft::ui::runtime::env::SystemReader;
 use craft::web_host::link::role_token;
 use craft::window::policy::Frame;
 use craft::window::system::SystemWindows;
-use deckcraft_ui_egui::{Platform, SlideApp};
+use deckcraft_ui_egui::{Platform, SlideApp, i18n};
 use wasm_bindgen::JsCast as _;
 
 const CANVAS_ID: &str = "deckcraft_canvas";
@@ -42,6 +42,16 @@ pub fn start() {
         let bridge = if hosted { crate::host::Bridge::detect(&canvas) } else { None };
         if hosted && bridge.is_none() && query_param("host").as_deref() == Some("parent") {
             log::warn!("?host=parent needs a framing page on the same origin; saves download instead");
+        }
+        // islide-zh: load the verified same-origin Chinese font unless upstream already bundles one.
+        if let Err(message) = crate::zh_web::ensure_hans_font().await {
+            if let Some(el) = document.get_element_by_id(LOADING_ID) {
+                el.set_text_content(Some(message));
+            }
+            if let Some(bridge) = &bridge {
+                bridge.post_failed(message);
+            }
+            return;
         }
         let app_bridge = bridge.clone();
         let mut options = eframe::WebOptions::default();
@@ -96,7 +106,7 @@ pub fn start() {
                         if let Err(e) = app.start_for_host() {
                             log::error!("new presentation: {e}");
                         }
-                    } else if !query_has("blank") {
+                    } else if !query_has("blank") && (query_has("sample") || query_has("show")) {
                         if let Err(e) = deckcraft_engine::sample::open_sample(&mut app.session) {
                             log::error!("sample deck: {e}");
                         }
@@ -127,7 +137,10 @@ pub fn start() {
                 Ok(()) => el.remove(),
                 Err(e) => {
                     el.set_text_content(None);
-                    for text in [format!("DeckCraft failed to start: {e:?}"), "A browser with WebGPU or WebGL2 is required.".to_owned()] {
+                    for text in [
+                        format!("{} {e:?}", i18n::t("DeckCraft failed to start:")),
+                        i18n::t("A browser with WebGPU or WebGL2 is required.").to_owned(),
+                    ] {
                         match document.create_element("p") {
                             Ok(paragraph) => {
                                 paragraph.set_text_content(Some(&text));

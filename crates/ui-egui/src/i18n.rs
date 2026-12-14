@@ -70,7 +70,11 @@ pub const AUTO: &str = "auto";
 /// and the craft-i18n locale), when their catalogs are embedded. English first: it is the source
 /// language and the fallback. German (`de`) is neutral across Germany, Austria and Switzerland:
 /// `de-DE`, `de-AT`, `de_CH.UTF-8` … resolve to it.
+// islide-zh: offer zh-hans on wasm32 until upstream adds it to LANGUAGES directly.
+#[cfg(not(target_arch = "wasm32"))]
 pub static LANGUAGES: [&str; 2] = ["en", "de"];
+#[cfg(target_arch = "wasm32")]
+pub static LANGUAGES: [&str; 3] = ["en", "de", "zh-hans"];
 
 /// A language the UI can be shown in: English, or an offered language whose catalogs are embedded.
 #[derive(Clone, Copy)]
@@ -165,6 +169,13 @@ pub fn system_lang() -> Lang {
 }
 
 fn detect_system_lang() -> Lang {
+    // islide-zh: the standalone Chinese web build defaults to zh-hans even on non-Chinese browsers.
+    // An explicit choice in Preferences still wins over this default.
+    if cfg!(target_arch = "wasm32")
+        && let Some(lang) = Lang::from_code("zh-hans")
+    {
+        return lang;
+    }
     // An explicit override, then the platform's preferred UI languages.
     if let Some(l) = std::env::var("DECKCRAFT_LANGUAGE").ok().and_then(|v| lang_from_tag(&v)) {
         return l;

@@ -10,8 +10,8 @@
 //! - Save and Export reach the framing page through `Files` when hosted, or use browser saves;
 //! - preferences are not persisted.
 //!
-//! URL query flags: `?webgl` forces the WebGL2 backend instead of WebGPU; `?blank` starts with an
-//! empty presentation instead of the sample deck; `?show` starts the slide show.
+//! URL query flags: `?webgl` forces WebGL2; this build starts blank by default.
+//! `?sample` loads the sample deck; `?show` starts its slide show; `?blank` overrides the sample.
 //! `?host=parent` (inside an `<iframe>`) talks to a same-origin parent page instead: it sends the
 //! presentation to open and stores what DeckCraft saves (`host`), and `&author=` names the user
 //! for comments.
@@ -26,6 +26,8 @@ mod host;
 mod presenter;
 #[cfg(target_arch = "wasm32")]
 mod web;
+#[cfg(target_arch = "wasm32")]
+mod zh_web;
 
 #[cfg(target_arch = "wasm32")]
 fn main() {
