@@ -183,13 +183,7 @@ pub(crate) fn design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                 .show(ui);
         });
     });
-    row.group(RibbonGroup::new("designer", tl!("Design Ideas"), Icon::DesignIdeas.id().into()), |ui| {
-        Button::command(CommandRef::with_params("view.pane", json!({"pane": "designer"})))
-            .label(tl!("Design\nIdeas"))
-            .icon(Icon::DesignIdeas.id())
-            .arrangement(Arrangement::Stacked)
-            .show(ui);
-    });
+    // islide: omit Design Ideas ribbon entry.
 }
 
 /// Paints the document colours of a theme, with the interface's border role.

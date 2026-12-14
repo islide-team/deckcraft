@@ -490,11 +490,5 @@ pub(crate) fn home(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
-    row.group(RibbonGroup::new("home.designer", Word::plain(tl!("Design Ideas")), Icon::DesignIdeas.id().into()), |ui| {
-        Button::command(CommandRef::with_params("view.pane", json!({"pane": "designer"})))
-            .label(Word::plain(tl!("Design Ideas")))
-            .icon(Icon::DesignIdeas.id())
-            .arrangement(Arrangement::Stacked)
-            .show(ui);
-    });
+    // islide: omit Design Ideas ribbon entry.
 }
