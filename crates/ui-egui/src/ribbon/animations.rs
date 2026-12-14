@@ -70,7 +70,7 @@ pub(crate) fn animations(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                 .iter()
                 .zip(&paints)
                 .enumerate()
-                .map(|(i, (a, paint))| GalleryItem { key: i, label: a.1.into(), face: GalleryFace::Paint(&**paint) })
+                .map(|(i, (a, paint))| GalleryItem { key: i, label: crate::i18n::tc("animation", a.1).into(), face: GalleryFace::Paint(&**paint) })
                 .collect();
             let mut more_pick = None;
             let mut more = |ui: &mut Ui, cx: &mut BodyCx<'_>| {
@@ -85,7 +85,7 @@ pub(crate) fn animations(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                     more_selected,
                     |i| {
                         let a = all[i];
-                        Tile::new(a.1).thumb(ThumbAspect::new(1, 1), move |cx, r| paint_anim_tile(cx, r, a.2))
+                        Tile::new(crate::i18n::tc("animation", a.1)).thumb(ThumbAspect::new(1, 1), move |cx, r| paint_anim_tile(cx, r, a.2))
                     },
                 ) {
                     more_pick = Some(index);
@@ -114,7 +114,9 @@ pub(crate) fn animations(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                 .show(ui);
             Menu::new(tl!("Effect Options")).opened_by(&button.response, Trigger::Click).show(ui, |ui, _| {
                 for &(option, on) in &effect_rows {
-                    if MenuItem::new(animation_option_label(effect, option)).radio_mark(on).show(ui).ran {
+                    let label = animation_option_label(effect, option);
+                    let title = crate::i18n::tc("animation option", &label);
+                    if MenuItem::new(title.to_owned()).radio_mark(on).show(ui).ran {
                         let _ = app.run("animation.options", json!({"option": option}));
                     }
                 }
@@ -127,7 +129,7 @@ pub(crate) fn animations(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             });
         });
     });
-    row.group(RibbonGroup::new("advanced-animation", "Advanced Animation", Icon::AddAnimation.id().into()), |ui| {
+    row.group(RibbonGroup::new("advanced-animation", tl!("Advanced Animation"), Icon::AddAnimation.id().into()), |ui| {
         ui.horizontal(|ui| {
             let button = Button::new(tl!("Add\nAnimation"))
                 .icon(Icon::AddAnimation.id())
@@ -145,7 +147,7 @@ pub(crate) fn animations(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                     MenuItem::heading(tl!(label)).show(ui);
                     for a in deckcraft_model::anim::ANIMATIONS.iter().filter(|a| a.2 == class) {
                         // An effect's name shows as written: `&&` keeps its ampersand from marking a mnemonic.
-                        if MenuItem::new(a.1.replace('&', "&&")).show(ui).ran {
+                        if MenuItem::new(crate::i18n::tc("animation", a.1).replace('&', "&&")).show(ui).ran {
                             let _ = app.run("animation.add", json!({"effect": a.0, "class": a.2.xml()}));
                         }
                     }

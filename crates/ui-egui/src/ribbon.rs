@@ -143,7 +143,7 @@ pub(crate) fn tabs(app: &SlideApp) -> Vec<RibbonTab<TabKey>> {
         .into_iter()
         .map(|entry| {
             // `entry.key` is the tab's saved id; only its caption follows the interface language.
-            let tab = RibbonTab::new(entry.key, tl!(entry.label));
+            let tab = RibbonTab::new(entry.key, crate::i18n::tc("ribbon tab", entry.label));
             if entry.contextual { tab.contextual() } else { tab }
         })
         .collect()
@@ -198,7 +198,7 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
     let qat_items = app.ui.qat.clone();
     let mut pick = None;
     let mut menu = |ui: &mut Ui, request: &RibbonMenuRequest, cx: &mut BodyCx<'_>| qat_menu(ui, request, cx, &qat_items, &mut pick);
-    let output = Ribbon::new("Ribbon", &tabs, Bind::given(current))
+    let output = Ribbon::new(tl!("Ribbon"), &tabs, Bind::given(current))
         .id(ribbon_id())
         .look(RibbonLook::new(30, 17).tabs(3).row(22).arrow(10).one_line(8).body(RibbonBody::Card).untitled().fit(RibbonFit::Scroll))
         .minimised(Bind::bound(&mut collapsed))
