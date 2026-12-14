@@ -193,6 +193,19 @@ pub fn has(lang: Lang, s: &str) -> bool {
     lang.i18n().get(lang.lang, "", s).is_some()
 }
 
+/// Localise the generated untitled label, never a saved path or the document itself.
+pub(crate) fn document_title(doc: &deckcraft_engine::DocState) -> String {
+    let title = doc.title();
+    if doc.path.is_none()
+        && let Some(number) = title.strip_prefix("Presentation")
+        && !number.is_empty()
+        && number.bytes().all(|c| c.is_ascii_digit())
+    {
+        return t("Presentation{number}").replace("{number}", number);
+    }
+    title
+}
+
 /// `s` in the current language ([`tr`] with [`current`]).
 pub fn t(s: &str) -> &str {
     tr(current(), s)

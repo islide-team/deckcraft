@@ -175,10 +175,10 @@ pub fn format_bytes(b: u64) -> String {
 
 /// The chosen file type enters the file coordinator with this File view's completion intent.
 pub(super) fn save_as(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &mut Backstage, out: &mut Outcome) {
-    let (title, path) = app.session.active().map(|doc| (doc.title(), doc.path.clone())).unwrap_or_default();
+    let (title, path) = app.session.active().map(|doc| (crate::i18n::document_title(doc), doc.path.clone())).unwrap_or_default();
     Text::new(title).role(TypeRole::Heading).show(ui);
     Text::new(path.as_deref().unwrap_or(tl!("Not saved yet")).to_string()).shade(Shade::Muted).show(ui);
-    let entries: Vec<_> = SAVE_TYPES.iter().map(|(id, label, _)| Entry::new(*id, *label)).collect();
+    let entries: Vec<_> = SAVE_TYPES.iter().map(|(id, label, _)| Entry::new(*id, tl!(*label))).collect();
     Field::new(tl!("Save as type")).show(ui, |ui, _| {
         Select::new(tl!("Save as type"), Bind::bound(&mut bs.file_type), &entries).show(ui);
     });
@@ -191,7 +191,7 @@ pub(super) fn save_as(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs:
     } else {
         "Choose where to save"
     };
-    if Button::new(if download { "Download" } else { "Save" }).variant(Variant::PRIMARY).tooltip(hint).show(ui).clicked() {
+    if Button::new(if download { tl!("Download") } else { tl!("Save") }).variant(Variant::PRIMARY).tooltip(tl!(hint)).show(ui).clicked() {
         let format = bs.file_type;
         let result = if matches!(format, "pptx" | "deckcraft") {
             app.backstage_save_as(format, bs.instance.clone())

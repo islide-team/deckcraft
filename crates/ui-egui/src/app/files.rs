@@ -226,7 +226,7 @@ impl SlideApp {
 
     /// The file name a save or export suggests: the presentation's title with `ext`.
     fn suggested_name(&self, ext: &str) -> String {
-        let name = self.session.active().map(|d| d.title()).unwrap_or_else(|| "Presentation".into());
+        let name = self.session.active().map(crate::i18n::document_title).unwrap_or_else(|| tl!("Presentation").into());
         format!("{name}.{ext}")
     }
 
@@ -238,7 +238,8 @@ impl SlideApp {
     }
 
     fn export_copies(&mut self, fmt: &str, extra: Value, instance: Option<Arc<()>>) -> SaveOutcome {
-        let Some((uid, doc, slide, title)) = self.session.active().map(|d| (d.uid, d.doc.clone(), d.selection.slide, d.title())) else {
+        let Some((uid, doc, slide, title)) = self.session.active().map(|d| (d.uid, d.doc.clone(), d.selection.slide, crate::i18n::document_title(d)))
+        else {
             return SaveOutcome::Failed("no presentation is open".into());
         };
         let (ext, format, all) = match fmt {
@@ -864,7 +865,7 @@ impl SlideApp {
         };
         let snapshot = d.doc.clone();
         let mut own = d.path.clone();
-        let title = d.title();
+        let title = crate::i18n::document_title(d);
         let (name, format, refused) = save_target(own.as_deref(), &title);
         if let Some(original) = refused {
             // A file DeckCraft can't write (.pptm, a legacy .slidecraft …) is never written in
@@ -1011,14 +1012,14 @@ impl SlideApp {
                 });
                 match result {
                     Ok(()) => {
-                        self.set_status(format!("Saved {}", path.display()));
+                        self.set_status(tl!("Saved {path}").replace("{path}", &path.display().to_string()));
                         SaveOutcome::Saved
                     }
                     Err(e) => self.file_failure(format!("Couldn't save {name}: {e}")),
                 }
             }
             Picked::Downloaded(name) => {
-                self.set_status(format!("Downloaded {name}"));
+                self.set_status(tl!("Downloaded {name}").replace("{name}", &name));
                 SaveOutcome::Downloaded
             }
             Picked::Failed(e) | Picked::Unavailable(e) => self.file_failure(format!("Couldn't save {name}: {e}")),
