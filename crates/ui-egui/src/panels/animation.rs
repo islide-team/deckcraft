@@ -94,9 +94,9 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
     let source = Rows { names, clicks };
     let playing = app.anim_preview_active();
     let label = match (playing, from) {
-        (true, _) => "■ Stop",
-        (false, Some(_)) => "▶ Play From",
-        (false, None) => "▶ Play All",
+        (true, _) => tl!("■ Stop"),
+        (false, Some(_)) => tl!("▶ Play From"),
+        (false, None) => tl!("▶ Play All"),
     };
     if Button::new(label).show(ui).clicked() {
         let params = match (playing, from) {
@@ -121,7 +121,7 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
         craft::ui::contract::ColumnSpec::new(REPEAT, Label::Empty, ColumnWidth::Controls(1.0)),
     ];
     let commits = RefCell::new(Vec::new());
-    let out = List::<usize>::new("Animations")
+    let out = List::<usize>::new(tl!("Animations"))
         .id_salt(("animations", uid, slide_index))
         .select(SelectMode::Single)
         .selection(Bind::given(Selection::new(selected.clone(), None, None)))
@@ -140,7 +140,7 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
                 let axis = RangeSlider::new(Bind::given((Mixed::Same(0.0), Mixed::Same(f64::from(seconds)))), range.clone())
                     .form(RangeSliderForm::Axis)
                     .marks_labelled((0..=seconds).step_by(every as usize).map(|s| (f64::from(s), format!("{s}s"))))
-                    .label("Seconds");
+                    .label(tl!("Seconds"));
                 return row.node(false).cell_field(TIMING, axis, |_| {});
             }
             let a = &anims[i];
@@ -158,8 +158,12 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
                     .step(f64::from(animtimeline::SNAP_MS) / 1000.0)
                     .min_span(f64::from(animtimeline::MIN_DURATION_MS) / 1000.0)
                     .series(series)
-                    .readout(format!("Start: {:.2}s, End: {:.2}s", b.start, b.start + b.span))
-                    .label(format!("Timing bar {}", i + 1));
+                    .readout(
+                        tl!("Start: {start}s, End: {end}s")
+                            .replace("{start}", &format!("{:.2}", b.start))
+                            .replace("{end}", &format!("{:.2}", b.start + b.span)),
+                    )
+                    .label(tl!("Timing bar {n}").replace("{n}", &(i + 1).to_string()));
                 let commits = &commits;
                 row = row.cell_field(TIMING, slider, move |out| {
                     if let Some((Mixed::Same(start), Mixed::Same(end))) = out.events.committed() {
@@ -168,7 +172,7 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
                 });
             }
             if a.repeat == u32::MAX {
-                row = row.cell_field(REPEAT, DisplayIcon::new(IconSpec::svg(Icon::Loop.id())).label("Repeat"), |_| {});
+                row = row.cell_field(REPEAT, DisplayIcon::new(IconSpec::svg(Icon::Loop.id())).label(tl!("Repeat")), |_| {});
             }
             row
         });
@@ -206,7 +210,7 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
         Menu::context("Animation", &out.response).show(ui, |ui, _| {
             for (label, start) in [("Start On Click", "onClick"), ("Start With Previous", "withPrevious"), ("Start After Previous", "afterPrevious")]
             {
-                if MenuItem::new(label).show(ui).ran {
+                if MenuItem::new(tl!(label)).show(ui).ran {
                     run(app, "animation.timing", json!({"index": i, "start": start}));
                 }
             }

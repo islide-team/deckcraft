@@ -61,7 +61,7 @@ pub(crate) fn open(app: &SlideApp, ctx: &egui::Context, params: &Value) -> Hoste
                 }
                 output.edit.response
             }),
-            Param::number("size", "Size", 18.0, 1.0, 2).unit(UnitKind::Points),
+            Param::number("size", tl!("Size"), 18.0, 1.0, 2).unit(UnitKind::Points),
             Param::new("bold", tl!("Bold"), ParamKind::bool(false)),
             Param::new("italic", tl!("Italic"), ParamKind::bool(false)),
         ];
@@ -89,17 +89,17 @@ pub(crate) fn open(app: &SlideApp, ctx: &egui::Context, params: &Value) -> Hoste
                 ParamKind::choice(options.iter().map(|(id, name)| ((*id).into(), crate::i18n::t(name).into())).collect(), Some("none".into())),
             ));
         }
-        rows.push(Param::new("color", "Color", ParamKind::text("")));
+        rows.push(Param::new("color", tl!("Color"), ParamKind::text("")));
         rows.push(Param::custom("spacing", tl!("Spacing"), |ui, fields, custom| {
             let presets = [
-                Entry::new(NumberPick::Number(-3.0), "Very tight"),
-                Entry::new(NumberPick::Number(-1.5), "Tight"),
-                Entry::new(NumberPick::Number(0.0), "Normal"),
-                Entry::new(NumberPick::Number(3.0), "Loose"),
-                Entry::new(NumberPick::Number(6.0), "Very loose"),
+                Entry::new(NumberPick::Number(-3.0), tl!("Very tight")),
+                Entry::new(NumberPick::Number(-1.5), tl!("Tight")),
+                Entry::new(NumberPick::Number(0.0), tl!("Normal")),
+                Entry::new(NumberPick::Number(3.0), tl!("Loose")),
+                Entry::new(NumberPick::Number(6.0), tl!("Very loose")),
             ];
             let mut spacing = fields.number("spacing");
-            let output = NumberField::new("Spacing", Bind::bound(&mut spacing)).unit_kind(UnitKind::Points).presets(&presets).show(ui);
+            let output = NumberField::new(tl!("Spacing"), Bind::bound(&mut spacing)).unit_kind(UnitKind::Points).presets(&presets).show(ui);
             custom.gesture(&output.edit.events);
             custom.unparsed(output.edit.unparsed || spacing.is_none());
             if spacing != fields.number("spacing") {
@@ -118,7 +118,7 @@ pub(crate) fn open(app: &SlideApp, ctx: &egui::Context, params: &Value) -> Hoste
             .layout(ParamLayout::Document)
             .caption_column(true)
             .ok_enabled(ready)
-            .ok_reason("Choose a font".into())
+            .ok_reason(tl!("Choose a font").into())
             .below(|ui, fields| {
                 let size = fields.number("size").unwrap_or(18.0).clamp(*SAMPLE_PT.start() as f64, *SAMPLE_PT.end() as f64) as f32;
                 // PLAN: plan error: DocRun takes a data colour and the framework offers no text ink for a document-size run

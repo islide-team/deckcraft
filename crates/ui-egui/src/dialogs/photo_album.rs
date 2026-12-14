@@ -58,7 +58,7 @@ fn items(fields: &DialogFields) -> Result<Vec<Value>, String> {
         }
         _ => None,
     };
-    list.ok_or_else(|| "The picture list is invalid".to_string())
+    list.ok_or_else(|| tl!("The picture list is invalid").to_string())
 }
 
 fn selected(fields: &DialogFields, list: &[Value]) -> Option<usize> {
@@ -92,8 +92,8 @@ impl DisplayOrder<usize> for AlbumRows<'_> {
 impl ItemSource<usize> for AlbumRows<'_> {}
 
 fn choice(key: &str, label: &str, default: &str, options: &[(&str, &str)]) -> Param {
-    let options = options.iter().map(|(id, name)| ((*id).into(), Label::from((*name).to_string()))).collect();
-    Param::new(key, Label::from(label.to_string()), ParamKind::choice(options, Some(default.into())))
+    let options = options.iter().map(|(id, name)| ((*id).into(), Label::from(crate::i18n::t(name).to_string()))).collect();
+    Param::new(key, Label::from(crate::i18n::t(label).to_string()), ParamKind::choice(options, Some(default.into())))
 }
 
 /// Opens an album draft with caller data carried by hidden form rows.
@@ -322,7 +322,7 @@ pub(crate) fn each_pass(app: &mut SlideApp, _ctx: &egui::Context, dialog: &mut H
             if files.can_pick() {
                 app.dialogs.album_pick = Some(files.pick(PickRequest::open_many("picture")));
             } else {
-                dialog.set_notes(vec![Label::from("Pass pictures to insert.photoAlbum")]);
+                dialog.set_notes(vec![Label::from(tl!("Pass pictures to insert.photoAlbum"))]);
             }
         }
     }
@@ -357,7 +357,7 @@ pub(crate) fn each_pass(app: &mut SlideApp, _ctx: &egui::Context, dialog: &mut H
         }
         Picked::Unavailable(message) | Picked::Failed(message) => notes.push(Label::from(message)),
         Picked::Cancelled => {}
-        _ => notes.push(Label::from("Choose pictures to add to the album")),
+        _ => notes.push(Label::from(tl!("Choose pictures to add to the album"))),
     }
     dialog.set_notes(notes);
 }
@@ -367,7 +367,7 @@ pub(crate) fn finish(app: &mut SlideApp, result: &ParamResult, _host: &mut Dialo
     let fields = &result.fields;
     let list = items(fields)?;
     if list.is_empty() {
-        return Err("Add a picture or a text box first".into());
+        return Err(tl!("Add a picture or a text box first").into());
     }
     let mut payload = json!({
         "pictures": list,
