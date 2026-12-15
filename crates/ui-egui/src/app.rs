@@ -118,7 +118,7 @@ impl SlideApp {
         let fonts = ui_fonts().ui_language(crate::i18n::system_lang().code()).languages(&crate::i18n::LANGUAGES);
         let Some(bytes) = WEB_HANS.get() else { return fonts };
         fonts.craft_faces(&[craft::ui::fonts::EmbeddedFace {
-            family: "LXGW WenKai",
+            family: "Noto Sans SC",
             style: "Regular",
             scripts: &["Hani", "Hans"],
             index: 0,

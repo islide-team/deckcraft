@@ -828,7 +828,7 @@ fn norm(s: &str) -> String {
 }
 
 /// Weight implied by a style name.
-fn style_weight(style: &str) -> f32 {
+pub(crate) fn style_weight(style: &str) -> f32 {
     let s = norm(style);
     const TABLE: &[(&str, f32)] = &[
         ("extralight", 200.0),
@@ -848,7 +848,7 @@ fn style_weight(style: &str) -> f32 {
     TABLE.iter().find(|(k, _)| s.contains(k)).map(|(_, w)| *w).unwrap_or(400.0)
 }
 
-fn style_italic(style: &str) -> bool {
+pub(crate) fn style_italic(style: &str) -> bool {
     let s = norm(style);
     s.contains("italic") || s.contains("oblique") || s == "it"
 }
@@ -1250,12 +1250,17 @@ impl FontDb {
     /// First face (fallback family first, then load order) that covers `c`; on native, system
     /// fonts are cataloged and loaded lazily the first time no loaded face covers a character.
     pub fn fallback_for(&self, c: char, exclude: u32) -> Option<Arc<FontFace>> {
-        if let Some(f) = self.loaded_fallback(c, exclude) {
+        self.fallback_for_style(c, exclude, "Regular")
+    }
+
+    // islide-zh: preserve requested bold/italic weight when falling back to another family.
+    pub fn fallback_for_style(&self, c: char, exclude: u32, style: &str) -> Option<Arc<FontFace>> {
+        if let Some(f) = self.loaded_fallback_styled(c, exclude, style, &|_| true) {
             return Some(f);
         }
         #[cfg(not(target_arch = "wasm32"))]
         if self.system_fallback(c) {
-            return self.loaded_fallback(c, exclude);
+            return self.loaded_fallback_styled(c, exclude, style, &|_| true);
         }
         None
     }
@@ -1274,14 +1279,16 @@ impl FontDb {
         None
     }
 
-    fn loaded_fallback(&self, c: char, exclude: u32) -> Option<Arc<FontFace>> {
-        self.loaded_fallback_filtered(c, exclude, &|_| true)
+    fn loaded_fallback_filtered(&self, c: char, exclude: u32, accept: &impl Fn(&FontFace) -> bool) -> Option<Arc<FontFace>> {
+        self.loaded_fallback_styled(c, exclude, "Regular", accept)
     }
 
-    fn loaded_fallback_filtered(&self, c: char, exclude: u32, accept: &impl Fn(&FontFace) -> bool) -> Option<Arc<FontFace>> {
+    fn loaded_fallback_styled(&self, c: char, exclude: u32, style: &str, accept: &impl Fn(&FontFace) -> bool) -> Option<Arc<FontFace>> {
+        let want_weight = style_weight(style);
+        let want_italic = style_italic(style);
         let faces = self.read_faces();
         let mut order: Vec<&Arc<FontFace>> = faces.iter().filter(|f| f.id != exclude).collect();
-        order.sort_by_key(|f| (!f.family.eq_ignore_ascii_case(FALLBACK_FAMILY), f.italic, (f.weight - 400.0).abs() as i32));
+        order.sort_by_key(|f| (!f.family.eq_ignore_ascii_case(FALLBACK_FAMILY), f.italic != want_italic, (f.weight - want_weight).abs() as i32));
         order.into_iter().find(|f| f.covers(c) && accept(f)).cloned()
     }
 

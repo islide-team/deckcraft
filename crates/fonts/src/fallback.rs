@@ -183,12 +183,13 @@ impl FontDb {
                 }
             }
             #[cfg(not(target_arch = "wasm32"))]
-            if let Some(f) = self.system_face_for(key, cluster, &bundled) {
+            if let Some(f) = self.system_face_for(key, cluster, &bundled, style) {
                 return f;
             }
         }
         let exclude = chain.first().map(|f| f.id()).unwrap_or(u32::MAX);
-        let f = match self.fallback_for(key, exclude) {
+        // islide-zh: pass requested style so bold/italic runs match bold/italic fallback faces.
+        let f = match self.fallback_for_style(key, exclude, style) {
             Some(f) if covers_cluster(&f, cluster) => f,
             Some(f) if chain.iter().all(|c| !c.covers(key)) => f,
             // A letter with marks the run's font lacks (stacked combining marks): a loaded plain
@@ -215,7 +216,9 @@ impl FontDb {
     /// An installed (non-bundled) face covering the cluster, loading one from the system catalog
     /// if no loaded face does.
     #[cfg(not(target_arch = "wasm32"))]
-    fn system_face_for(&self, key: char, cluster: &[char], bundled: &[&str]) -> Option<Arc<FontFace>> {
+    fn system_face_for(&self, key: char, cluster: &[char], bundled: &[&str], style: &str) -> Option<Arc<FontFace>> {
+        let want_weight = crate::fontdb::style_weight(style);
+        let want_italic = crate::fontdb::style_italic(style);
         let pick = |db: &FontDb| {
             let faces = db.read_faces();
             let mut v: Vec<&Arc<FontFace>> = faces
@@ -223,7 +226,7 @@ impl FontDb {
                 .filter(|f| !bundled.iter().any(|b| f.family.eq_ignore_ascii_case(b)) && !CRAFT_FONTS.iter().any(|c| c.family == f.family))
                 .filter(|f| covers_cluster(f, cluster))
                 .collect();
-            v.sort_by_key(|f| (f.italic, (f.weight - 400.0).abs() as i32));
+            v.sort_by_key(|f| (f.italic != want_italic, (f.weight - want_weight).abs() as i32));
             v.first().map(|f| (*f).clone())
         };
         if let Some(f) = pick(self) {
