@@ -8,8 +8,8 @@ use deckcraft_ui_egui::{SlideApp, i18n};
 use wasm_bindgen::JsCast as _;
 use wasm_bindgen_futures::JsFuture;
 
-const FONT_URL: &str = "./fonts/LXGWWenKai-Regular.ttf";
-const FONT_SRI: &str = "sha256-LXPuqUrYCJmdkMAADCOahKM7CdS8arbFuLvx7ain/Is=";
+const FONT_URL: &str = "./fonts/NotoSansSC-Regular.ttf";
+const FONT_SRI: &str = "sha256-RQYlyNRqs9+Xt5BN7ZVewnRtF+x2dAyx6R0bpjoPia8=";
 
 /// Ensure Simplified Chinese glyphs are available before layout on `wasm32`.
 ///
