@@ -83,12 +83,14 @@ pub struct RenderOpts<'a> {
     pub scale: f64,
     /// Editor view: placeholder prompts and dashed placeholder outlines.
     pub edit: bool,
-    /// Translate only built-in empty-placeholder hints. Never applied to document text.
-    pub prompt_label: fn(&str) -> &str,
     /// Draw shapes marked hidden (Selection pane) — the editor hides them like the show does.
     pub show_hidden: bool,
     /// Per-shape animation state.
     pub state: Option<&'a dyn Fn(ShapeId) -> ShapeState>,
+    /// Editor view: the placeholder prompts in the interface language. Called with the English
+    /// prompt (`Click to add title`); `None` draws the English. A layout's own prompt text is
+    /// presentation content and is drawn as authored.
+    pub prompt: Option<&'a dyn Fn(&str) -> String>,
     /// Don't draw these shapes (being edited in place, drawn by the UI).
     pub skip: &'a [ShapeId],
     /// Hide the text of this shape (the UI draws it while editing).
@@ -120,9 +122,9 @@ impl Default for RenderOpts<'_> {
         RenderOpts {
             scale: 1.0,
             edit: false,
-            prompt_label: |label| label,
             show_hidden: false,
             state: None,
+            prompt: None,
             skip: &[],
             skip_text: None,
             editing_text: None,

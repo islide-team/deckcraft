@@ -101,9 +101,9 @@ fn copy_opts<'a>(o: &RenderOpts<'a>) -> RenderOpts<'a> {
     RenderOpts {
         scale: o.scale,
         edit: o.edit,
-        prompt_label: o.prompt_label,
         show_hidden: o.show_hidden,
         state: o.state,
+        prompt: o.prompt,
         skip: o.skip,
         skip_text: o.skip_text,
         editing_text: o.editing_text,

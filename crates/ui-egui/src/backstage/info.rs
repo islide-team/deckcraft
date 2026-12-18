@@ -2,6 +2,8 @@ use super::{Backstage, Icon, Outcome, Page, SlideApp, Ui, Value, json};
 use crate::app::files::SaveOutcome;
 use craft::behavior::ColumnWidth;
 use craft::theme::variant::Tone;
+#[cfg(not(target_arch = "wasm32"))]
+use craft::ui::buttons::Link;
 use craft::ui::buttons::{Arrangement, Button};
 use craft::ui::contract::{
     Bind, BodyCx, Entry, FieldLayout, Gap, LabelGap, LabelScheme, Props as _, Show as _, ShowContainer as _, Sizing, WrapWidth,
@@ -223,6 +225,14 @@ pub(super) fn about(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>) {
             Text::new(tl!("Open source under MIT OR Apache-2.0. Not affiliated with Microsoft.")).shade(Shade::Muted).show(ui);
             if task_row(ui, Icon::Help, "Credits", "Credits", "The people and models who built DeckCraft.", true) {
                 let _ = app.run("app.about", json!({}));
+            }
+            // islide-zh: omit upstream community and GitHub links in the unofficial Web build.
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                if !app.hide_about_community_link {
+                    Link::new(tl!("Join our community on Discord")).url(deckcraft_engine::links::DISCORD).show(ui);
+                }
+                Link::new(tl!("Source on GitHub")).url(deckcraft_engine::links::GITHUB).show(ui);
             }
         });
         Stack::new().sizing(Sizing::Content).show(ui, |ui, _| {
