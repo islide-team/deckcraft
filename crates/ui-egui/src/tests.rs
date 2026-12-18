@@ -271,6 +271,25 @@ fn opening_a_file_with_missing_fonts_shows_a_toast_once() {
     assert!(notices(&harness.ctx).is_empty());
 }
 
+#[test]
+fn opening_a_file_with_missing_fonts_in_zero_viewport_does_not_panic() {
+    let mut p = deckcraft_model::Presentation::default();
+    let slide = std::sync::Arc::make_mut(&mut p.slides[0]);
+    let mut body = deckcraft_model::text::TextBody::from_text("Hello");
+    body.paragraphs[0].runs[0].props.font = Some("Qqq Nonexistent Sans".into());
+    slide.shapes[0].text = Some(body);
+    let data = deckcraft_engine::cmd::base64_encode(&deckcraft_engine::cmd::file::save_bytes(&p, "pptx").unwrap());
+    let mut harness = crate::test_harness::harness(Session::with_new(), Services::default());
+    harness.set_size(egui::vec2(0.0, 0.0));
+    harness.run_steps(2);
+    harness.state_mut().session.execute("file.openBytes", &json!({"name": "a.pptx", "data": data})).unwrap();
+    harness.run_steps(3);
+    assert!(notices(&harness.ctx).is_empty(), "toast delivery waits until the viewport has room");
+    harness.set_size(egui::vec2(1280.0, 800.0));
+    harness.run_steps(2);
+    assert_eq!(notices(&harness.ctx).len(), 1, "queued missing-font notice appears once viewport is visible");
+}
+
 /// #115: Change Picture replaced nothing — it inserted a second picture.
 #[test]
 fn change_picture_replaces_the_selected_picture() {

@@ -589,7 +589,12 @@ impl SlideApp {
         if let craft::settings::SaveStatus::Failed(error) = saved.status {
             self.set_status(format!("Could not save settings: {error}"));
         }
-        self.notices.clone().show(ui);
+        // islide-zh: defer toast delivery while the viewport is too small (e.g. 0x0 background tab)
+        // so craft-ui's corner toast placement cannot shrink bounds into a negative rect and panic.
+        let viewport = ctx.content_rect();
+        if viewport.width() >= 32.0 && viewport.height() >= 32.0 {
+            self.notices.clone().show(ui);
+        }
         for url in std::mem::take(&mut self.pending_urls) {
             ctx.open_url(egui::OpenUrl::new_tab(url));
         }
