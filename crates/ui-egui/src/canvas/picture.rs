@@ -9,7 +9,7 @@ use craft::ui::contract::Show as _;
 use craft::ui::primitives::{Revision, StrokeWidth, TextureState, TextureStore, TextureStoreOptions, texture_side};
 use deckcraft_engine::Target;
 use deckcraft_geom::Rect;
-use deckcraft_model::{Master, ShapeId, Slide};
+use deckcraft_model::{Master, Presentation, ShapeId, Slide};
 use deckcraft_render::{Region, RenderOpts};
 
 use crate::{SlideApp, thumb_source};
@@ -24,6 +24,41 @@ pub struct SlidePicture {
     /// Milliseconds spent on the most recent render; an idle pass keeps this value.
     pub last_render_ms: f64,
     source: Option<Reach>,
+    // islide-zh: cache last rendered slide texture and pre-drag document snapshot to keep drags smooth.
+    last_rendered: Option<LastRendered>,
+    thumb_doc: Option<(u64, Arc<Presentation>)>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct RenderKey {
+    uid: u64,
+    page: Page,
+    dimensions: (u64, u64),
+    size: (u32, u32),
+    scale_bits: u64,
+    editing_text: Option<ShapeId>,
+    grayscale: bool,
+}
+
+#[derive(Clone, Copy)]
+struct LastRendered {
+    key: RenderKey,
+    revision: Revision,
+    region: Region,
+}
+
+impl SlidePicture {
+    /// Returns a frozen document snapshot while dragging so thumbnails do not re-render every frame.
+    pub(crate) fn thumb_doc(&mut self, uid: u64, doc: &Arc<Presentation>, dragging: bool) -> Arc<Presentation> {
+        if dragging
+            && let Some((saved_uid, saved_doc)) = &self.thumb_doc
+            && *saved_uid == uid
+        {
+            return Arc::clone(saved_doc);
+        }
+        self.thumb_doc = Some((uid, Arc::clone(doc)));
+        Arc::clone(doc)
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -115,72 +150,101 @@ pub(crate) fn show(app: &mut SlideApp, ui: &mut egui::Ui, space: &CanvasSpace) {
     }
     let size = ((page_size.width * scale).round().max(1.0) as u32, (page_size.height * scale).round().max(1.0) as u32);
     let visible = visible_region(space.view.visible(), scale);
-    let picture = &mut app.picture;
-    let source = picture.source.get_or_insert(Reach { uid, page, dimensions, slide: None, master: None, estimate: Rect::ZERO, drawn: Rect::ZERO });
-    if source.uid != uid || source.page != page || source.dimensions != dimensions || !same(&source.slide, &slide) || !same(&source.master, &master) {
-        let estimate = match layout {
-            Some((master, layout)) => deckcraft_render::layout_extent(render_doc, master, layout),
-            None => deckcraft_render::slide_extent(render_doc, index),
-        };
-        let drawn = if source.uid == uid && source.page == page && source.dimensions == dimensions { source.drawn } else { estimate };
-        *source = Reach { uid, page, dimensions, slide, master, estimate, drawn };
-    }
-    let limit = texture_side(ui.ctx());
-    let region_for = |reach| fit_texture(deckcraft_render::pasteboard_region(size, scale, reach, visible), visible, limit);
-    let mut region = region_for(source.estimate.union(source.drawn));
-    let revision_of = |region| {
-        Revision::of(&(
-            (uid, page, dimensions, source.slide.as_ref().map(|s| Arc::as_ptr(s) as usize), source.master.as_ref().map(|m| Arc::as_ptr(m) as usize)),
-            (size, scale.to_bits(), region, editing_text, crate::media::gif_key(&gifs), anim_key(anim), app.ui.grayscale),
-            // The interface language the placeholder prompts are drawn in; a master or layout page
-            // draws none, so a language switch doesn't redraw it.
-            layout.is_none().then(|| crate::i18n::current().code()),
-        ))
-    };
+    let dragging = app.session.tool.dragging();
+    let render_key = RenderKey { uid, page, dimensions, size, scale_bits: scale.to_bits(), editing_text, grayscale: app.ui.grayscale };
     let store = TextureStore::in_context(ui.ctx(), "slide-canvas", TextureStoreOptions::pages().filter(crate::textures::editor_texture_options()));
-    let revision = revision_of(region);
-    let texture = match store.state(ui.ctx(), &(), revision) {
-        TextureState::Ready(texture) => texture,
-        _ => {
-            let t0 = craft::platform::clock::monotonic_ms();
-            let state_of = |id: ShapeId| anim.map(|(tl, time)| crate::preview::shape_state_at(tl, id, time)).unwrap_or_default();
-            let state: Option<&dyn Fn(ShapeId) -> deckcraft_render::ShapeState> = if anim.is_some() { Some(&state_of) } else { None };
-            let prompts = crate::i18n::prompts();
-            let render = |region: Region| {
-                let opts = RenderOpts {
-                    scale,
-                    edit: true,
-                    gif_times: &times,
-                    threads: threads(),
-                    offset: region.offset(),
-                    size: Some(region.size()),
-                    state,
-                    prompt: layout.is_none().then_some(&prompts as &dyn Fn(&str) -> String),
-                    editing_text,
-                    ..Default::default()
-                };
-                match layout {
-                    Some((master, layout)) => (deckcraft_render::render_layout(render_doc, master, layout, &opts), source.estimate),
-                    None => deckcraft_render::render_slide_drawn(render_doc, index, &opts),
-                }
+    let picture = &mut app.picture;
+    let frozen = if dragging
+        && let Some(last) = picture.last_rendered
+        && last.key == render_key
+        && let TextureState::Ready(texture) = store.state(ui.ctx(), &(), last.revision)
+    {
+        Some((texture, last.region))
+    } else {
+        None
+    };
+    let (texture, region) = if let Some(hit) = frozen {
+        hit
+    } else {
+        let source =
+            picture.source.get_or_insert(Reach { uid, page, dimensions, slide: None, master: None, estimate: Rect::ZERO, drawn: Rect::ZERO });
+        if source.uid != uid
+            || source.page != page
+            || source.dimensions != dimensions
+            || !same(&source.slide, &slide)
+            || !same(&source.master, &master)
+        {
+            let estimate = match layout {
+                Some((master, layout)) => deckcraft_render::layout_extent(render_doc, master, layout),
+                None => deckcraft_render::slide_extent(render_doc, index),
             };
-            let (mut image, mut drawn) = render(region);
-            picture.canvas_renders += 1;
-            // Text can spill beyond its box. Store the expanded region's revision so the next
-            // pass reuses it, rather than repeating the first, too-small render.
-            let expanded = region_for(source.estimate.union(source.drawn).union(drawn));
-            if !region.contains(&expanded) {
-                region = expanded;
-                let second = render(region);
-                image = second.0;
-                drawn = drawn.union(second.1);
-                picture.canvas_renders += 1;
-            }
-            let revision = revision_of(region);
-            source.drawn = source.drawn.union(drawn);
-            picture.last_render_ms = craft::platform::clock::monotonic_ms() - t0;
-            store.put(ui.ctx(), (), revision, crate::textures::to_color_image(&image, app.ui.grayscale))
+            let drawn = if source.uid == uid && source.page == page && source.dimensions == dimensions { source.drawn } else { estimate };
+            *source = Reach { uid, page, dimensions, slide, master, estimate, drawn };
         }
+        let limit = texture_side(ui.ctx());
+        let region_for = |reach| fit_texture(deckcraft_render::pasteboard_region(size, scale, reach, visible), visible, limit);
+        let mut region = region_for(source.estimate.union(source.drawn));
+        let revision_of = |region| {
+            Revision::of(&(
+                (
+                    uid,
+                    page,
+                    dimensions,
+                    source.slide.as_ref().map(|s| Arc::as_ptr(s) as usize),
+                    source.master.as_ref().map(|m| Arc::as_ptr(m) as usize),
+                ),
+                (size, scale.to_bits(), region, editing_text, crate::media::gif_key(&gifs), anim_key(anim), app.ui.grayscale),
+                // The interface language the placeholder prompts are drawn in; a master or layout page
+                // draws none, so a language switch doesn't redraw it.
+                layout.is_none().then(|| crate::i18n::current().code()),
+            ))
+        };
+        let mut revision = revision_of(region);
+        let texture = match store.state(ui.ctx(), &(), revision) {
+            TextureState::Ready(texture) => texture,
+            _ => {
+                let t0 = craft::platform::clock::monotonic_ms();
+                let state_of = |id: ShapeId| anim.map(|(tl, time)| crate::preview::shape_state_at(tl, id, time)).unwrap_or_default();
+                let state: Option<&dyn Fn(ShapeId) -> deckcraft_render::ShapeState> = if anim.is_some() { Some(&state_of) } else { None };
+                let prompts = crate::i18n::prompts();
+                let render = |region: Region| {
+                    let opts = RenderOpts {
+                        scale,
+                        edit: true,
+                        gif_times: &times,
+                        threads: threads(),
+                        offset: region.offset(),
+                        size: Some(region.size()),
+                        state,
+                        prompt: layout.is_none().then_some(&prompts as &dyn Fn(&str) -> String),
+                        editing_text,
+                        ..Default::default()
+                    };
+                    match layout {
+                        Some((master, layout)) => (deckcraft_render::render_layout(render_doc, master, layout, &opts), source.estimate),
+                        None => deckcraft_render::render_slide_drawn(render_doc, index, &opts),
+                    }
+                };
+                let (mut image, mut drawn) = render(region);
+                picture.canvas_renders += 1;
+                // Text can spill beyond its box. Store the expanded region's revision so the next
+                // pass reuses it, rather than repeating the first, too-small render.
+                let expanded = region_for(source.estimate.union(source.drawn).union(drawn));
+                if !region.contains(&expanded) {
+                    region = expanded;
+                    let second = render(region);
+                    image = second.0;
+                    drawn = drawn.union(second.1);
+                    picture.canvas_renders += 1;
+                }
+                revision = revision_of(region);
+                source.drawn = source.drawn.union(drawn);
+                picture.last_render_ms = craft::platform::clock::monotonic_ms() - t0;
+                store.put(ui.ctx(), (), revision, crate::textures::to_color_image(&image, app.ui.grayscale))
+            }
+        };
+        picture.last_rendered = Some(LastRendered { key: render_key, revision, region });
+        (texture, region)
     };
     // RasterDisplay's document and extent are slide points; only the raster uses device pixels.
     let area = DocRect::new(

@@ -68,7 +68,8 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
     let mut selection = Selection::new(selected, current, current);
     let words = cx.words::<ThumbWords>();
     let store = thumb_source::thumbnails(ui.ctx());
-    let pictures = DeckThumbs::new(doc.clone(), app.ui.grayscale);
+    let thumb_doc = app.picture.thumb_doc(uid, &doc, app.session.tool.dragging());
+    let pictures = DeckThumbs::new(thumb_doc, app.ui.grayscale);
     let aspect = ThumbAspect::from_ratio((doc.slide_size.width / doc.slide_size.height) as f32);
     let index: HashMap<_, _> = doc.slides.iter().enumerate().map(|(at, slide)| (u64::from(slide.id.0), at)).collect();
     let mut starts = BTreeMap::new();
@@ -316,7 +317,8 @@ fn master_list(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
     let target = state.selection.target;
     let words = cx.words::<ThumbWords>();
     let store = thumb_source::thumbnails(ui.ctx());
-    let pictures = DeckThumbs::new(doc.clone(), app.ui.grayscale);
+    let thumb_doc = app.picture.thumb_doc(uid, &doc, app.session.tool.dragging());
+    let pictures = DeckThumbs::new(thumb_doc, app.ui.grayscale);
     let aspect = ThumbAspect::from_ratio((doc.slide_size.width / doc.slide_size.height) as f32);
     let mut rows = Vec::new();
     for (mi, master) in doc.masters.iter().enumerate() {
